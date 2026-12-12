@@ -1,4 +1,4 @@
-name: next-suspense-audit
+name: "Next Suspense Audit"
 description: Fail CI when a Next.js page serves only its loading.tsx / Suspense fallback in the HTML instead of real content.
 author: ysskrishna
 branding:
