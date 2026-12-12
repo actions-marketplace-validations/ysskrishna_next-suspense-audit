@@ -1,0 +1,29 @@
+name: Node quality checks
+description: Install from the lockfile, run the test suite, and smoke-test the packed tarball
+
+inputs:
+  node-version:
+    description: Node.js version
+    required: false
+    default: '22'
+
+runs:
+  using: composite
+  steps:
+    - name: Use Node.js
+      uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+
+    - name: Install dependencies
+      run: npm ci
+      shell: bash
+
+    - name: Test
+      run: npm test
+      shell: bash
+
+    - name: Pack smoke test (install the tarball in a clean project and run the bin)
+      run: npm run test:pack
+      shell: bash

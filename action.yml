@@ -1,0 +1,111 @@
+name: next-suspense-audit
+description: Fail CI when a Next.js page serves only its loading.tsx / Suspense fallback in the HTML instead of real content.
+author: ysskrishna
+branding:
+  icon: eye-off
+  color: gray-dark
+inputs:
+  urls:
+    description: 'Page URLs to audit, separated by spaces or newlines (for example http://localhost:3000/ http://localhost:3000/blog). The first URL is the base for routes.'
+    required: false
+    default: ''
+  routes:
+    description: 'Routes to audit on the first URL - a file path (one route per line, or a JSON array) or a comma separated list such as /,/blog,/pricing.'
+    required: false
+    default: ''
+  sitemap:
+    description: 'Sitemap URL or file path; every <loc> is audited (sitemap indexes are followed).'
+    required: false
+    default: ''
+  rebase:
+    description: 'true to replace the origin of sitemap URLs with the origin of the first URL (audit a production sitemap against localhost).'
+    required: false
+    default: 'false'
+  crawl:
+    description: 'true to follow same-origin links from the URLs.'
+    required: false
+    default: 'false'
+  depth:
+    description: 'Crawl depth.'
+    required: false
+    default: '2'
+  max-pages:
+    description: 'Maximum number of URLs to audit.'
+    required: false
+    default: '100'
+  dir:
+    description: 'Prerendered HTML folder to audit as well (.next/server/app, or out/ for static export). Separate several with spaces.'
+    required: false
+    default: ''
+  min-main:
+    description: 'Minimum words expected in <main> outside loading fallbacks.'
+    required: false
+    default: '50'
+  timeout:
+    description: 'Per-request timeout in milliseconds, or with an s suffix (15s).'
+    required: false
+    default: '15000'
+  headers:
+    description: 'Extra request headers, one "Name: value" per line.'
+    required: false
+    default: ''
+  user-agent:
+    description: 'User-Agent header to send.'
+    required: false
+    default: ''
+  fail-on-error-boundary:
+    description: 'true to fail when a Suspense boundary rendered an error on the server.'
+    required: false
+    default: 'false'
+  fail-on-warn:
+    description: 'true to fail on warnings as well (THIN, NO_MAIN, MOSTLY_HIDDEN, ...).'
+    required: false
+    default: 'false'
+  warn-only:
+    description: 'true to report without failing the step.'
+    required: false
+    default: 'false'
+  wait-seconds:
+    description: 'Wait up to this many seconds for the first URL to answer (server started in the background). 0 disables.'
+    required: false
+    default: '60'
+runs:
+  using: composite
+  steps:
+    - name: Audit
+      shell: bash
+      env:
+        NSA_URLS: ${{ inputs.urls }}
+        NSA_ROUTES: ${{ inputs.routes }}
+        NSA_SITEMAP: ${{ inputs.sitemap }}
+        NSA_REBASE: ${{ inputs.rebase }}
+        NSA_CRAWL: ${{ inputs.crawl }}
+        NSA_DEPTH: ${{ inputs.depth }}
+        NSA_MAX_PAGES: ${{ inputs.max-pages }}
+        NSA_DIR: ${{ inputs.dir }}
+        NSA_MIN_MAIN: ${{ inputs.min-main }}
+        NSA_TIMEOUT: ${{ inputs.timeout }}
+        NSA_HEADERS: ${{ inputs.headers }}
+        NSA_UA: ${{ inputs.user-agent }}
+        NSA_FAIL_EB: ${{ inputs.fail-on-error-boundary }}
+        NSA_FAIL_WARN: ${{ inputs.fail-on-warn }}
+        NSA_WARN_ONLY: ${{ inputs.warn-only }}
+        NSA_WAIT: ${{ inputs.wait-seconds }}
+        NSA_BIN: ${{ github.action_path }}/bin/next-suspense-audit.mjs
+      run: |
+        set -euo pipefail
+        set -f  # inputs are data, never globs
+        ARGS=("--min-main=${NSA_MIN_MAIN}" "--timeout=${NSA_TIMEOUT}" "--depth=${NSA_DEPTH}" "--max-pages=${NSA_MAX_PAGES}")
+        for u in ${NSA_URLS}; do ARGS+=("--url=$u"); done
+        for d in ${NSA_DIR}; do ARGS+=("--dir=$d"); done
+        for s in ${NSA_SITEMAP}; do ARGS+=("--sitemap=$s"); done
+        [ -n "${NSA_ROUTES}" ] && ARGS+=("--routes=${NSA_ROUTES}")
+        [ -n "${NSA_UA}" ] && ARGS+=("--user-agent=${NSA_UA}")
+        [ "${NSA_WAIT}" != "0" ] && [ -n "${NSA_URLS}" ] && ARGS+=("--wait=${NSA_WAIT}")
+        [ "${NSA_REBASE}" = "true" ] && ARGS+=("--rebase")
+        [ "${NSA_CRAWL}" = "true" ] && ARGS+=("--crawl")
+        [ "${NSA_FAIL_EB}" = "true" ] && ARGS+=("--fail-on-error-boundary")
+        [ "${NSA_FAIL_WARN}" = "true" ] && ARGS+=("--fail-on-warn")
+        [ "${NSA_WARN_ONLY}" = "true" ] && ARGS+=("--warn-only")
+        while IFS= read -r line; do [ -n "$line" ] && ARGS+=("--header=$line"); done <<< "${NSA_HEADERS}"
+        exec node "${NSA_BIN}" "${ARGS[@]}"
