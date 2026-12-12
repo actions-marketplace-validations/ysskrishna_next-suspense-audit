@@ -1,4 +1,4 @@
-# next-suspense-audit
+# Next Suspense Audit
 
 [![CI](https://github.com/ysskrishna/next-suspense-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ysskrishna/next-suspense-audit/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/ysskrishna/next-suspense-audit?style=flat-square)](https://github.com/ysskrishna/next-suspense-audit/releases)
@@ -238,7 +238,7 @@ bash scripts/validate-release.sh  # package.json, package-lock.json and CHANGELO
 
 ## Built and maintained by
 
-next-suspense-audit is built and maintained by:
+Next Suspense Audit is built and maintained by:
 
 | | Name | GitHub | Role |
 |---|------|--------|------|
