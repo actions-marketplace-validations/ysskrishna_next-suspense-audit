@@ -93,7 +93,7 @@ Inside GitHub Actions (`GITHUB_ACTIONS=true`) it also prints `::error` / `::warn
 `--json` output:
 
 ```json
-{ "tool": "next-suspense-audit", "version": "1.0.0", "failed": true,
+{ "tool": "next-suspense-audit", "version": "1.0.1", "failed": true,
   "summary": { "pages": 3, "ok": 1, "warnings": 0, "errors": 2, "capped": false },
   "pages": [ { "page": "http://localhost:3000/dyn", "status": 200, "verdict": "TRAPPED", "severity": "error",
                "reason": "…", "findings": [ { "code": "TRAPPED", "severity": "error", "message": "…" } ],

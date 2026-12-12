@@ -1,6 +1,6 @@
 {
   "name": "next-suspense-audit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Fail CI when a Next.js App Router page ships only its loading.tsx / Suspense fallback in the HTML. Audits live URLs (route list, sitemap, crawl) and prerendered .next / out folders.",
   "type": "module",
   "main": "./src/index.mjs",
