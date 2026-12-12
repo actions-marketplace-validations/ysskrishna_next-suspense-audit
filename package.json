@@ -17,7 +17,8 @@
     "action.yml",
     "examples",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=18.3"
@@ -42,7 +43,7 @@
     "audit",
     "react-19"
   ],
-  "author": "ysskrishna (https://www.ysskrishna.space)",
+  "author": "Y. Siva Sai Krishna (https://ysskrishna.space)",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -53,7 +54,6 @@
   },
   "homepage": "https://github.com/ysskrishna/next-suspense-audit#readme",
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   }
 }
