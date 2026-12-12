@@ -238,7 +238,7 @@ bash scripts/validate-release.sh  # package.json, package-lock.json and CHANGELO
 
 ## Built and maintained by
 
-next-suspense-audit is built and maintained by:
+Next Suspense Audit is built and maintained by:
 
 | | Name | GitHub | Role |
 |---|------|--------|------|
