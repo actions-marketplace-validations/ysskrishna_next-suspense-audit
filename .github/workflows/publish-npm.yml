@@ -1,0 +1,65 @@
+name: Publish npm
+
+on:
+  push:
+    tags:
+      - "v*"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag (must match package.json), e.g. v1.0.0
+        required: true
+        type: string
+
+concurrency:
+  group: publish-npm-${{ github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.event.release.tag_name || github.ref_name }}
+
+jobs:
+  publish:
+    permissions:
+      contents: read
+      id-token: write
+    name: Validate, test, and publish package
+    runs-on: ubuntu-latest
+    environment: prod
+    timeout-minutes: 15
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
+
+      - name: Validate release tag
+        uses: ./.github/actions/validate-release
+        with:
+          tag: ${{ env.RELEASE_TAG }}
+          base-branch: main
+
+      - name: Node quality checks
+        uses: ./.github/actions/node-quality
+        with:
+          node-version: "22"
+
+      - name: Use Node.js for publish
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          package-manager-cache: false
+          node-version: "22"
+          registry-url: https://registry.npmjs.org
+
+      - name: Upgrade npm for trusted publishing
+        run: npm install -g npm@latest
+
+      - name: Publish package
+        run: npm publish --access public

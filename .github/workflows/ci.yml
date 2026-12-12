@@ -1,42 +1,62 @@
-name: ci
+name: CI
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
+
 jobs:
   test:
-    runs-on: ubuntu-latest
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        node: [18, 20, 22, 24]
+        os: [ubuntu-latest, macos-latest]
+        # Oldest supported (engines: >=18.3) and current.
+        node: ['18', '24']
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Node quality checks
+        uses: ./.github/actions/node-quality
         with:
           node-version: ${{ matrix.node }}
-      - run: npm test
 
-  pack:
+  release-metadata:
+    name: release metadata
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          node-version: 22
-      - run: npm run test:pack
+          persist-credentials: false
+      - name: package.json, package-lock.json and CHANGELOG.md agree
+        run: bash scripts/validate-release.sh
+      - name: action.yml description is under the Marketplace limit (125 characters)
+        run: |
+          len=$(ruby -ryaml -e 'print YAML.load_file("action.yml")["description"].length')
+          echo "description length: $len"
+          test "$len" -lt 125
 
-  # Dogfood the composite action against the replayed Next.js fixtures.
+  # Run the composite Action from this checkout against replayed Next.js fixtures.
   action:
+    name: action self-test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          node-version: 22
-      - run: node test/mock-server.mjs 4600 &
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22'
+      - name: Start the fixture server
+        run: node test/mock-server.mjs 4600 &
       - name: healthy pages pass
         uses: ./
         with:
@@ -54,4 +74,6 @@ jobs:
         with:
           urls: http://127.0.0.1:4600/dyn
       - name: assert the negative case failed
-        run: test "${{ steps.negative.outcome }}" = "failure"
+        env:
+          OUTCOME: ${{ steps.negative.outcome }}
+        run: test "$OUTCOME" = "failure"
