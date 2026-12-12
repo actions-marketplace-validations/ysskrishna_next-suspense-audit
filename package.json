@@ -1,0 +1,59 @@
+{
+  "name": "next-suspense-audit",
+  "version": "1.0.0",
+  "description": "Fail CI when a Next.js App Router page ships only its loading.tsx / Suspense fallback in the HTML. Audits live URLs (route list, sitemap, crawl) and prerendered .next / out folders.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "next-suspense-audit": "bin/next-suspense-audit.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "action.yml",
+    "examples",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.3"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "test:pack": "bash scripts/pack-smoke.sh",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "nextjs",
+    "next.js",
+    "app-router",
+    "suspense",
+    "loading.tsx",
+    "streaming",
+    "ssr",
+    "seo",
+    "crawler",
+    "ci",
+    "github-action",
+    "audit",
+    "react-19"
+  ],
+  "author": "ysskrishna (https://www.ysskrishna.space)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ysskrishna/next-suspense-audit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ysskrishna/next-suspense-audit/issues"
+  },
+  "homepage": "https://github.com/ysskrishna/next-suspense-audit#readme",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

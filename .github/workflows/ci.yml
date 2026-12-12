@@ -1,0 +1,57 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run test:pack
+
+  # Dogfood the composite action against the replayed Next.js fixtures.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node test/mock-server.mjs 4600 &
+      - name: healthy pages pass
+        uses: ./
+        with:
+          urls: http://127.0.0.1:4600/plain http://127.0.0.1:4600/static
+          routes: /partial
+          wait-seconds: 30
+      - name: prerendered folder passes
+        uses: ./
+        with:
+          dir: test/fixtures/next-build/app
+      - name: a trapped page must fail the step
+        id: negative
+        uses: ./
+        continue-on-error: true
+        with:
+          urls: http://127.0.0.1:4600/dyn
+      - name: assert the negative case failed
+        run: test "${{ steps.negative.outcome }}" = "failure"
