@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/ysskrishna/next-suspense-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ysskrishna/next-suspense-audit/actions/workflows/ci.yml)
 [![GitHub release](https://img.shields.io/github/v/release/ysskrishna/next-suspense-audit?style=flat-square)](https://github.com/ysskrishna/next-suspense-audit/releases)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Next%20Suspense%20Audit-blue?logo=github)](https://github.com/marketplace/actions/next-suspense-audit)
 [![npm version](https://img.shields.io/npm/v/next-suspense-audit.svg?style=flat-square)](https://www.npmjs.com/package/next-suspense-audit)
 [![npm downloads](https://img.shields.io/npm/dm/next-suspense-audit.svg?style=flat-square)](https://www.npmjs.com/package/next-suspense-audit)
 [![License: MIT](https://img.shields.io/github/license/ysskrishna/next-suspense-audit.svg?style=flat-square)](LICENSE)
@@ -101,6 +102,8 @@ Inside GitHub Actions (`GITHUB_ACTIONS=true`) it also prints `::error` / `::warn
 ```
 
 ### GitHub Action
+
+Also listed on the [GitHub Marketplace](https://github.com/marketplace/actions/next-suspense-audit).
 
 ```yaml
 - uses: actions/checkout@v4
