@@ -1,14 +1,39 @@
 # next-suspense-audit
 
-[![ci](https://github.com/ysskrishna/next-suspense-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ysskrishna/next-suspense-audit/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/next-suspense-audit)](https://www.npmjs.com/package/next-suspense-audit)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/ysskrishna/next-suspense-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ysskrishna/next-suspense-audit/actions/workflows/ci.yml)
+[![GitHub release](https://img.shields.io/github/v/release/ysskrishna/next-suspense-audit?style=flat-square)](https://github.com/ysskrishna/next-suspense-audit/releases)
+[![npm version](https://img.shields.io/npm/v/next-suspense-audit.svg?style=flat-square)](https://www.npmjs.com/package/next-suspense-audit)
+[![npm downloads](https://img.shields.io/npm/dm/next-suspense-audit.svg?style=flat-square)](https://www.npmjs.com/package/next-suspense-audit)
+[![License: MIT](https://img.shields.io/github/license/ysskrishna/next-suspense-audit.svg?style=flat-square)](LICENSE)
+[![Author site](https://img.shields.io/badge/author-ysskrishna.space-informational)](https://ysskrishna.space)
 
 **Fail CI when a Next.js page ships only its loading skeleton in the HTML.**
 
 A Next.js App Router page can look perfect in the browser while the HTML it serves says almost nothing. When a route has a `loading.tsx` (or a `<Suspense>` above its content) and renders at request time, React streams the **fallback** into `<main>` first and parks the real page in a hidden `<div hidden id="S:1">`; a small script swaps them in the browser. Crawlers, link-preview bots, AI agents, reader modes and no-JS clients read the raw HTML and get the skeleton.
 
 `next-suspense-audit` reads that raw streamed HTML, understands React's Suspense markers, and tells you which pages are only a loading shell.
+
+## Features
+
+- **Reads the raw streamed HTML** with a token scanner that follows React's Suspense markers (pending, resolved, errored and nested boundaries), never executing JavaScript
+- **Clear verdicts**: `TRAPPED`, `FALLBACK_ONLY`, `SOFT_404`, `STREAMED_REDIRECT`, `ERROR_BOUNDARY`, `EMPTY_SHELL` and more, each with a reason and a severity that sets the exit code
+- **Live URLs or build output**: audit `next start` by URL, route list, sitemap (with `--rebase` to localhost) or same-origin crawl, or audit prerendered `.next/server/app` and `out/` folders without a server
+- **Made for CI**: exit codes `0`/`1`/`2`, `--wait` for a booting server, per-request timeouts that still analyse partial streams, GitHub annotations and a job summary
+- **GitHub Action** (`ysskrishna/next-suspense-audit@v1`) and a programmatic API (`run()`, `audit()`)
+- **Zero dependencies**, Node 18.3 or later, tested against HTML captured from real Next.js 16 builds
+
+## Installation
+
+```bash
+npx next-suspense-audit --help        # no install
+npm i -D next-suspense-audit          # or add to the project
+```
+
+Requires Node.js 18.3 or later.
+
+## Usage
+
+### Quick start
 
 ```bash
 npx next-suspense-audit --url http://localhost:3000 --routes /,/blog,/pricing
@@ -31,56 +56,7 @@ STREAMED_REDIRECT http://localhost:3000/redir  main=0 hidden=0  redirect() ran a
 7 pages: 3 ok, 1 warning, 3 failing
 ```
 
-Zero dependencies. Node 18.3+. MIT.
-
-## What it detects
-
-It parses the HTML token by token (no regex-over-the-whole-page guessing) and follows the markers React 19 emits while streaming:
-
-| Marker in the HTML | Meaning |
-|---|---|
-| `<!--$?--><template id="B:0">` … `<!--/$-->` | Suspense boundary still **pending**; the fallback sits between the comments |
-| `<div hidden id="S:0">` (also `<table>`, `<tbody>`, `<svg>` … parents) | the **resolved segment**, parked out of sight |
-| `$RC("B:0","S:0")` / `$RS("S:1","P:1")` | the script that swaps fallback and content in a browser |
-| `$RX("B:0","digest")`, `<!--$!-->`, `<template data-dgst>` | the boundary **errored** on the server |
-| `NEXT_HTTP_ERROR_FALLBACK;404`, `<meta name="next-error">` | `notFound()` ran after the response started |
-| `NEXT_REDIRECT`, `<meta id="__next-page-redirect">` | `redirect()` ran after the response started |
-| `<!--$-->` … `<!--/$-->` | boundary that finished before the first flush (healthy, inline content) |
-| `data-next-hide-fouc` | `next dev` output that hides `<body>` until JS runs |
-
-Words are counted in `<main>` (or `<body>` if the page has none) **excluding** text inside pending/errored fallbacks, `<script>`, `<style>`, `<template>` and hidden streaming segments. A long text-only skeleton does not pass as content.
-
-### Verdicts
-
-Severity decides the exit code: **error** fails the run, **warn** only with `--fail-on-warn`, **info** never.
-
-| Verdict | Sev. | Meaning |
-|---|---|---|
-| `TRAPPED` | error | `<main>` is under `--min-main` words and the hidden streaming segments hold at least as many: the content is there, but only after JavaScript moves it |
-| `FALLBACK_ONLY` | error | a boundary is pending or errored and no content arrived: `<main>` is just the skeleton (also what a stuck, never-resolving Suspense looks like) |
-| `SOFT_404` | error | HTTP 200 but Next rendered its not-found / unauthorized / forbidden boundary (known `loading.tsx`-above-the-route behaviour) |
-| `EMPTY_SHELL` | error | no `<main>` and almost no text: a client-only app shell |
-| `TIMEOUT` | error | the response did not finish within `--timeout`. A stream that stays open is analysed as partial HTML, so you also get `FALLBACK_ONLY` for it |
-| `HTTP_ERROR` / `ERROR` | error | non-2xx status / connection failure |
-| `ERROR_BOUNDARY` | warn (error with `--fail-on-error-boundary`) | a Suspense boundary errored on the server (digest shown) or fell back to client rendering (`$RX` with an empty digest, or a CSR bailout): its content is not in the HTML. Healthy sites have a few of the second kind for non-essential widgets (nextjs.org does), so enable `--fail-on-error-boundary` only if you want zero |
-| `STREAMED_REDIRECT` | warn | `redirect()` became a `<meta refresh>` on a 200 |
-| `MOSTLY_HIDDEN` | warn | `<main>` has content but hidden segments hold 2x more: check which part is the real page |
-| `THIN` / `NO_MAIN` | warn | short `<main>` / no `<main>` element |
-| `HIDE_FOUC` | warn | looks like `next dev` output: audit a production build |
-| `NOT_HTML` | warn | response is not HTML (skipped) |
-| `PPR_SHELL` | info | Partial Prerendering static shell (`.meta` has `postponed`): pending boundaries are expected there |
-| `OK` | | real content is in the HTML |
-
-A page that streams a *non-essential* widget behind its own `<Suspense>` while the main content is already in the shell is **OK** (see `/partial` above): only the fallback text is discounted, not the page.
-
-## Install
-
-```bash
-npx next-suspense-audit --help        # no install
-npm i -D next-suspense-audit          # or add to the project
-```
-
-## CLI
+### CLI
 
 ```
 next-suspense-audit [options] [target...]
@@ -124,13 +100,7 @@ Inside GitHub Actions (`GITHUB_ACTIONS=true`) it also prints `::error` / `::warn
                "boundaries": { "total": 3, "pending": 1, "unresolved": 0, "errored": 0, "completed": 2 } } ] }
 ```
 
-## Which mode should I use?
-
-* **Live URLs against `next start`** (recommended). This is the only way to see what dynamic routes (cookies, headers, `searchParams`, `connection()`, uncached fetches) really stream. Build + start the app in CI and point the audit at it.
-* **Prerendered folder** (`.next/server/app`, `out/`). Fast, needs no server, and catches the "whole site was prerendered with a hidden div" case (a root-level Suspense or `loading.tsx` that every page inherits). Dynamic routes have no HTML in the build, so they cannot be audited this way. With `cacheComponents` / Partial Prerendering the static shell legitimately contains pending boundaries; those files are reported as `PPR_SHELL` (info).
-* **Do not audit `next dev`.** The dev server is not production output (`HIDE_FOUC` warns if it spots that).
-
-## GitHub Action
+### GitHub Action
 
 ```yaml
 - uses: actions/checkout@v4
@@ -163,7 +133,7 @@ Full workflow: [`examples/next-suspense-audit.yml`](examples/next-suspense-audit
 
 Inputs reach the script as environment variables, never interpolated into shell code, and glob characters are not expanded (both covered by [`test/action.test.mjs`](test/action.test.mjs)).
 
-## Programmatic API
+### Programmatic API
 
 ```js
 import { run, audit } from 'next-suspense-audit';
@@ -175,6 +145,52 @@ const { rows, summary, failed } = await run({
 const result = audit(htmlString, { minMain: 50, status: 200 }); // pure function, no I/O
 // result.verdict, result.severity, result.findings, result.mainWords, result.hiddenWords, result.boundaries
 ```
+
+### Which mode should I use?
+
+* **Live URLs against `next start`** (recommended). This is the only way to see what dynamic routes (cookies, headers, `searchParams`, `connection()`, uncached fetches) really stream. Build + start the app in CI and point the audit at it.
+* **Prerendered folder** (`.next/server/app`, `out/`). Fast, needs no server, and catches the "whole site was prerendered with a hidden div" case (a root-level Suspense or `loading.tsx` that every page inherits). Dynamic routes have no HTML in the build, so they cannot be audited this way. With `cacheComponents` / Partial Prerendering the static shell legitimately contains pending boundaries; those files are reported as `PPR_SHELL` (info).
+* **Do not audit `next dev`.** The dev server is not production output (`HIDE_FOUC` warns if it spots that).
+
+## What it detects
+
+It parses the HTML token by token (no regex-over-the-whole-page guessing) and follows the markers React 19 emits while streaming:
+
+| Marker in the HTML | Meaning |
+|---|---|
+| `<!--$?--><template id="B:0">` … `<!--/$-->` | Suspense boundary still **pending**; the fallback sits between the comments |
+| `<div hidden id="S:0">` (also `<table>`, `<tbody>`, `<svg>` … parents) | the **resolved segment**, parked out of sight |
+| `$RC("B:0","S:0")` / `$RS("S:1","P:1")` | the script that swaps fallback and content in a browser |
+| `$RX("B:0","digest")`, `<!--$!-->`, `<template data-dgst>` | the boundary **errored** on the server |
+| `NEXT_HTTP_ERROR_FALLBACK;404`, `<meta name="next-error">` | `notFound()` ran after the response started |
+| `NEXT_REDIRECT`, `<meta id="__next-page-redirect">` | `redirect()` ran after the response started |
+| `<!--$-->` … `<!--/$-->` | boundary that finished before the first flush (healthy, inline content) |
+| `data-next-hide-fouc` | `next dev` output that hides `<body>` until JS runs |
+
+Words are counted in `<main>` (or `<body>` if the page has none) **excluding** text inside pending/errored fallbacks, `<script>`, `<style>`, `<template>` and hidden streaming segments. A long text-only skeleton does not pass as content.
+
+### Verdicts
+
+Severity decides the exit code: **error** fails the run, **warn** only with `--fail-on-warn`, **info** never.
+
+| Verdict | Sev. | Meaning |
+|---|---|---|
+| `TRAPPED` | error | `<main>` is under `--min-main` words and the hidden streaming segments hold at least as many: the content is there, but only after JavaScript moves it |
+| `FALLBACK_ONLY` | error | a boundary is pending or errored and no content arrived: `<main>` is just the skeleton (also what a stuck, never-resolving Suspense looks like) |
+| `SOFT_404` | error | HTTP 200 but Next rendered its not-found / unauthorized / forbidden boundary (known `loading.tsx`-above-the-route behaviour) |
+| `EMPTY_SHELL` | error | no `<main>` and almost no text: a client-only app shell |
+| `TIMEOUT` | error | the response did not finish within `--timeout`. A stream that stays open is analysed as partial HTML, so you also get `FALLBACK_ONLY` for it |
+| `HTTP_ERROR` / `ERROR` | error | non-2xx status / connection failure |
+| `ERROR_BOUNDARY` | warn (error with `--fail-on-error-boundary`) | a Suspense boundary errored on the server (digest shown) or fell back to client rendering (`$RX` with an empty digest, or a CSR bailout): its content is not in the HTML. Healthy sites have a few of the second kind for non-essential widgets (nextjs.org does), so enable `--fail-on-error-boundary` only if you want zero |
+| `STREAMED_REDIRECT` | warn | `redirect()` became a `<meta refresh>` on a 200 |
+| `MOSTLY_HIDDEN` | warn | `<main>` has content but hidden segments hold 2x more: check which part is the real page |
+| `THIN` / `NO_MAIN` | warn | short `<main>` / no `<main>` element |
+| `HIDE_FOUC` | warn | looks like `next dev` output: audit a production build |
+| `NOT_HTML` | warn | response is not HTML (skipped) |
+| `PPR_SHELL` | info | Partial Prerendering static shell (`.meta` has `postponed`): pending boundaries are expected there |
+| `OK` | | real content is in the HTML |
+
+A page that streams a *non-essential* widget behind its own `<Suspense>` while the main content is already in the shell is **OK** (see `/partial` above): only the fallback text is discounted, not the page.
 
 ## Fixing what it finds
 
@@ -205,12 +221,53 @@ None of these is the same thing; use them if they fit better:
 ## Development
 
 ```bash
-npm test          # 95 unit and integration tests, no network needed
-npm run test:pack # npm pack, install the tarball in a clean dir, run the installed bin
+npm ci
+npm test                          # 95 unit and integration tests, no network needed
+npm run test:pack                 # npm pack, install the tarball in a clean dir, run the installed bin
+bash scripts/validate-release.sh  # package.json, package-lock.json and CHANGELOG.md agree
 ```
 
-`test/mock-server.mjs` replays HTML captured from a real `next build && next start` (Next.js 16.5.1) in chunks, plus synthetic edge cases, so the CLI is tested end to end over real HTTP. See [`test/fixtures/README.md`](test/fixtures/README.md) for how the fixtures were produced.
+`test/mock-server.mjs` replays HTML captured from a real `next build && next start` (Next.js 16.5.1) in chunks, plus synthetic edge cases, so the CLI is tested end to end over real HTTP. See [`test/fixtures/README.md`](test/fixtures/README.md) for how the fixtures were produced, and [AGENTS.md](AGENTS.md) for conventions and the release steps.
+
+## Project links
+
+- npm: [next-suspense-audit](https://www.npmjs.com/package/next-suspense-audit)
+- Repository: [ysskrishna/next-suspense-audit](https://github.com/ysskrishna/next-suspense-audit)
+- GitHub Action: `ysskrishna/next-suspense-audit@v1`
+- Issues: [github.com/ysskrishna/next-suspense-audit/issues](https://github.com/ysskrishna/next-suspense-audit/issues)
+
+## Built and maintained by
+
+next-suspense-audit is built and maintained by:
+
+| | Name | GitHub | Role |
+|---|------|--------|------|
+| <img src="https://github.com/ysskrishna.png?size=120" width="60" height="60" alt="Y. Siva Sai Krishna"> | **Y. Siva Sai Krishna** | [@ysskrishna](https://github.com/ysskrishna) | Creator |
+
+## Changelog
+
+See [CHANGELOG](CHANGELOG.md) for release history.
+
+## Support
+
+If you find this project helpful:
+
+- ⭐ Star the repository
+- 🐛 [Report issues](https://github.com/ysskrishna/next-suspense-audit/issues)
+- 🔀 Submit pull requests
+- 💝 [Sponsor on GitHub](https://github.com/sponsors/ysskrishna)
 
 ## License
 
-MIT
+MIT © [Y. Siva Sai Krishna](https://github.com/ysskrishna) - see [LICENSE](LICENSE) for details.
+
+---
+
+<p align="left">
+  <a href="https://github.com/ysskrishna">Author's GitHub</a> •
+  <a href="https://linkedin.com/in/ysskrishna">Author's LinkedIn</a> •
+  <a href="https://ysskrishna.space">Author's site</a> •
+  <a href="https://www.npmjs.com/package/next-suspense-audit">npm package</a> •
+  <a href="https://github.com/ysskrishna/next-suspense-audit">repository</a> •
+  <a href="https://github.com/ysskrishna/next-suspense-audit/issues">Report Issues</a>
+</p>
