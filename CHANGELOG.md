@@ -6,6 +6,12 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-13
+
+### Changed
+
+- Use the Title Case product name in the Action and package listings
+
 ## [1.0.0] - 2026-12-13
 
 First release.
@@ -23,5 +29,6 @@ First release.
 - Composite GitHub Action with 16 inputs, passed as environment variables and never interpolated into shell code
 - Programmatic API: `run()` and the pure `audit()` function
 
-[Unreleased]: https://github.com/ysskrishna/next-suspense-audit/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/ysskrishna/next-suspense-audit/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/ysskrishna/next-suspense-audit/releases/tag/v1.0.1
 [1.0.0]: https://github.com/ysskrishna/next-suspense-audit/releases/tag/v1.0.0
