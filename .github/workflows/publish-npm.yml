@@ -3,7 +3,8 @@ name: Publish npm
 on:
   push:
     tags:
-      - "v*"
+      # Full version tags only; the moving major tag (v1) is not a release
+      - "v*.*.*"
   release:
     types: [published]
   workflow_dispatch:
