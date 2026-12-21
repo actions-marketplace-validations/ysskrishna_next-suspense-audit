@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 ## [Unreleased]
 
+### Added
+
+- Add Context7 and DeepWiki documentation badges to the README.
+
 ## [1.0.1] - 2026-12-13
 
 ### Changed

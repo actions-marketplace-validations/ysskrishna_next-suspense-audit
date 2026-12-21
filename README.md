@@ -5,6 +5,8 @@
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Next%20Suspense%20Audit-blue?logo=github)](https://github.com/marketplace/actions/next-suspense-audit)
 [![npm version](https://img.shields.io/npm/v/next-suspense-audit.svg?style=flat-square)](https://www.npmjs.com/package/next-suspense-audit)
 [![npm downloads](https://img.shields.io/npm/dm/next-suspense-audit.svg?style=flat-square)](https://www.npmjs.com/package/next-suspense-audit)
+[![Context7](https://img.shields.io/badge/Context7-docs-18181B)](https://context7.com/ysskrishna/next-suspense-audit)
+[![Ask DeepWiki](https://img.shields.io/badge/DeepWiki-ask-18181B)](https://deepwiki.com/ysskrishna/next-suspense-audit)
 [![License: MIT](https://img.shields.io/github/license/ysskrishna/next-suspense-audit.svg?style=flat-square)](LICENSE)
 [![Author site](https://img.shields.io/badge/author-ysskrishna.space-informational)](https://ysskrishna.space)
 
