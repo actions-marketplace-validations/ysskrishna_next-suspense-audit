@@ -6,9 +6,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-22
+
 ### Added
 
 - Add Context7 and DeepWiki documentation badges to the README.
+
+### Fixed
+
+- Publish to npm only for full version tags so updating the `v1` Action alias does not start another publish.
 
 ## [1.0.1] - 2026-12-13
 
@@ -33,6 +39,7 @@ First release.
 - Composite GitHub Action with 16 inputs, passed as environment variables and never interpolated into shell code
 - Programmatic API: `run()` and the pure `audit()` function
 
-[Unreleased]: https://github.com/ysskrishna/next-suspense-audit/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/ysskrishna/next-suspense-audit/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/ysskrishna/next-suspense-audit/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/ysskrishna/next-suspense-audit/releases/tag/v1.0.1
 [1.0.0]: https://github.com/ysskrishna/next-suspense-audit/releases/tag/v1.0.0
