@@ -6,6 +6,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and thi
 
 ## [Unreleased]
 
+### Fixed
+
+- Removed CLAUDE.md, which only pointed at AGENTS.md, so Claude Code loads the repository rules.
+
 ## [1.0.2] - 2026-12-22
 
 ### Added
